@@ -2,22 +2,73 @@
 
 @layer base {
   :root {
-    --vesper-base: #0D0E11;
-    --vesper-surface: #15171C;
-    --vesper-border: #23262F;
-    --vesper-text: #E8EAED;
-    --vesper-muted: #8B92A0;
-    --vesper-accent: #38BDF8;
-    --vesper-amber: #F59E0B;
+    --bg-chrome: #0B0D12;
+    --bg-canvas: #10131A;
+    --bg-surface: #151822;
+    --bg-elevated: #1B202E;
+    --border-subtle: #222736;
+    --text-primary: #E8EAED;
+    --text-muted: #7D8597;
+    --accent-cyan: #38BDF8;
+    --accent-amber: #F59E0B;
+    --accent-emerald: #10B981;
   }
 
-  body {
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: var(--vesper-base);
-    color: var(--vesper-text);
+  * {
+    box-sizing: border-box;
   }
 
-  code, pre, .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg-chrome);
+    color: var(--text-primary);
   }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+}
+
+.vesper-canvas-dots {
+  background-color: #10131A;
+  background-image: radial-gradient(#1E2332 1.15px, transparent 1.15px);
+}
+
+/* Subtle calm dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #222736;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #333B52;
+}
+
+@keyframes vesper-flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.vesper-flow-animated {
+  stroke-dasharray: 6 6;
+  animation: vesper-flow-dash 1.1s linear infinite;
 }

@@ -67,6 +67,27 @@ export interface WorkflowState {
   created_at: string;
 }
 
+export interface AgentBlueprint {
+  id: string;
+  name: string;
+  tier: AgentTier;
+  adapter_type: "llm_http" | "pty_cli" | "mock" | "mcp";
+  model_config: {
+    provider: string;
+    model_id: string;
+    endpoint: string | null;
+    temperature: number;
+  };
+  capabilities: string[];
+  requires_approval_for: string[];
+  budget: {
+    max_turns: number;
+    max_tokens: number;
+    timeout_seconds: number;
+  };
+  system_prompt_template: string;
+}
+
 export type EventPayload =
   | { type: "UserMessage"; text: string }
   | { type: "FrontDeskReply"; text: string }
@@ -102,4 +123,154 @@ export interface ChatEntry {
   role: "user" | "frontdesk" | "system";
   text: string;
   timestamp: string;
+}
+
+/* ---------------- Workspace / Canvas / Multi-Provider Types ---------------- */
+
+export type CardKind = "orchestrator" | "agent_chat" | "terminal" | "note";
+export type AgentMode = "builder" | "look_only";
+export type CardStatus = "idle" | "running" | "waiting" | "done" | "error";
+export type FocusLayout = "frontdesk" | "tiles" | "stage" | "strip";
+
+export interface CardChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  providerName?: string;
+  modelId?: string;
+  tokensUsed?: number;
+  durationMs?: number;
+  timestamp: string;
+}
+
+export interface CardStepTrace {
+  id: string;
+  title: string;
+  detail: string;
+  status: "running" | "done" | "error";
+  timestamp: string;
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface CanvasCard {
+  id: string;
+  kind: CardKind;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  providerId: string;
+  modelOverride?: string;
+  mode: AgentMode;
+  messages: CardChatMessage[];
+  steps: CardStepTrace[];
+  checklist: ChecklistItem[];
+  noteMode?: "markdown" | "checklist";
+  noteText: string;
+  terminalLines: string[];
+  pendingCommand?: string | null;
+  status: CardStatus;
+  taskId?: string;
+  collapsed?: boolean;
+}
+
+export interface FlowEdge {
+  id: string;
+  fromCardId: string;
+  toCardId: string;
+  label?: string;
+  animated?: boolean;
+}
+
+export interface CanvasViewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface WorkspaceView {
+  id: string;
+  projectId: string;
+  name: string;
+  kind: "canvas" | "focus";
+  focusLayout?: FocusLayout;
+  viewport: CanvasViewport;
+  cards: CanvasCard[];
+  edges: FlowEdge[];
+}
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  folderPath: string;
+  collapsed?: boolean;
+}
+
+export interface WorkspaceState {
+  projects: ProjectItem[];
+  views: WorkspaceView[];
+  openTabIds: string[];
+  activeViewId: string;
+}
+
+export type ProviderKind = "open_ai_http" | "anthropic" | "cli_pty";
+
+export interface ProviderProfile {
+  id: string;
+  name: string;
+  kind: ProviderKind;
+  endpoint: string;
+  api_key: string;
+  model_id: string;
+  cli_command: string;
+  cli_args: string[];
+  enabled: boolean;
+  token_budget: number;
+  tokens_used: number;
+}
+
+export interface ProviderSettings {
+  providers: ProviderProfile[];
+  front_desk_provider_id: string;
+  orchestrator_provider_id: string;
+}
+
+export interface DetectedCli {
+  id: string;
+  name: string;
+  command: string;
+  installed: boolean;
+}
+
+export interface LocalToolsStatus {
+  clis: DetectedCli[];
+  ollama_online: boolean;
+  ollama_models: string[];
+}
+
+export interface ProjectGitInfo {
+  is_git_repo: boolean;
+  branch: string | null;
+  changed_files: string[];
+}
+
+export interface AgentCardReply {
+  content: string;
+  tokens_used: number;
+  duration_ms: number;
+  provider_name: string;
+  model_id: string;
+}
+
+export interface TerminalCommandResult {
+  requires_approval: boolean;
+  output: string;
+  success: boolean;
+  summary: string;
 }

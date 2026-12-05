@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChatEntry, EventMessage, WorkflowState } from "../types/vesper";
 
-function isTauriRuntime(): boolean {
+export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-async function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+export async function tauriInvoke<T>(
+  cmd: string,
+  args?: Record<string, unknown>
+): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 }
@@ -18,7 +21,7 @@ export function useVesper() {
     {
       id: "welcome",
       role: "frontdesk",
-      text: "VESPER bereit. Beschreibe dein Vorhaben — ich formuliere das Briefing für den Orchestrator.",
+      text: "VESPER Front-Desk bereit. Beschreibe ein Ziel — der Orchestrator zerlegt es in Tasks, prüft Limits und startet isolierte Worker.",
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -45,35 +48,47 @@ export function useVesper() {
           [p.task_id]: [...(prev[p.task_id] ?? []), p.chunk],
         }));
       } else if (p.type === "FrontDeskReply") {
-        setChat((prev) => [
-          ...prev,
-          {
-            id: ev.event_id,
-            role: "frontdesk",
-            text: p.text,
-            timestamp: ev.timestamp,
-          },
-        ]);
+        setChat((prev) =>
+          prev.some((m) => m.id === ev.event_id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  id: ev.event_id,
+                  role: "frontdesk",
+                  text: p.text,
+                  timestamp: ev.timestamp,
+                },
+              ]
+        );
       } else if (p.type === "ApprovalRequested") {
-        setChat((prev) => [
-          ...prev,
-          {
-            id: ev.event_id,
-            role: "system",
-            text: `Freigabe erforderlich (${p.capability}): ${p.detail}`,
-            timestamp: ev.timestamp,
-          },
-        ]);
+        setChat((prev) =>
+          prev.some((m) => m.id === ev.event_id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  id: ev.event_id,
+                  role: "system",
+                  text: `Freigabe erforderlich (${p.capability}): ${p.detail}`,
+                  timestamp: ev.timestamp,
+                },
+              ]
+        );
       } else if (p.type === "TaskCompleted") {
-        setChat((prev) => [
-          ...prev,
-          {
-            id: ev.event_id,
-            role: "frontdesk",
-            text: `Abgeschlossen: ${p.summary}`,
-            timestamp: ev.timestamp,
-          },
-        ]);
+        setChat((prev) =>
+          prev.some((m) => m.id === ev.event_id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  id: ev.event_id,
+                  role: "frontdesk",
+                  text: `Abgeschlossen: ${p.summary}`,
+                  timestamp: ev.timestamp,
+                },
+              ]
+        );
       }
     }
   }, []);

@@ -53,6 +53,11 @@ impl SqliteStore {
                 payload_json TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_events_workflow ON events(workflow_id, timestamp);
+            CREATE TABLE IF NOT EXISTS app_documents (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
             ",
         )
         .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
@@ -157,5 +162,44 @@ impl SqliteStore {
             out.push(evt);
         }
         Ok(out)
+    }
+
+    pub fn save_document(&self, key: &str, value_json: &str) -> Result<(), StateMachineError> {
+        let now = chrono::Utc::now().to_rfc3339();
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+        conn.execute(
+            "INSERT INTO app_documents (key, value_json, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+            params![key, value_json, now],
+        )
+        .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+        Ok(())
+    }
+
+    pub fn load_document(&self, key: &str) -> Result<Option<String>, StateMachineError> {
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+        let mut stmt = conn
+            .prepare("SELECT value_json FROM app_documents WHERE key = ?1")
+            .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+        let mut rows = stmt
+            .query(params![key])
+            .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+        if let Some(row) = rows
+            .next()
+            .map_err(|e| StateMachineError::Persistence(e.to_string()))?
+        {
+            let json: String = row
+                .get(0)
+                .map_err(|e| StateMachineError::Persistence(e.to_string()))?;
+            Ok(Some(json))
+        } else {
+            Ok(None)
+        }
     }
 }

@@ -158,4 +158,26 @@ mod tests {
         let events = store.load_events("wf-1").unwrap();
         assert_eq!(events.len(), 1);
     }
+
+    #[test]
+    fn sqlite_document_roundtrip() {
+        let store = SqliteStore::open_in_memory().unwrap();
+        assert!(store.load_document("workspace_state").unwrap().is_none());
+
+        store
+            .save_document("workspace_state", r#"{"active":"v1"}"#)
+            .unwrap();
+        assert_eq!(
+            store.load_document("workspace_state").unwrap().as_deref(),
+            Some(r#"{"active":"v1"}"#)
+        );
+
+        store
+            .save_document("workspace_state", r#"{"active":"v2"}"#)
+            .unwrap();
+        assert_eq!(
+            store.load_document("workspace_state").unwrap().as_deref(),
+            Some(r#"{"active":"v2"}"#)
+        );
+    }
 }

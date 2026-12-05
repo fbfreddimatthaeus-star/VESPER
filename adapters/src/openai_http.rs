@@ -1,6 +1,7 @@
 use crate::traits::{AdapterError, LlmMessage, LlmProvider, LlmResponse};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 pub struct OpenAiHttpProvider {
     pub endpoint: String,
@@ -16,6 +17,38 @@ impl OpenAiHttpProvider {
             client: reqwest::Client::new(),
         }
     }
+
+    pub async fn list_models(&self) -> Result<Vec<String>, AdapterError> {
+        let url = format!("{}/models", self.endpoint.trim_end_matches('/'));
+        let mut req = self.client.get(&url).timeout(Duration::from_secs(3));
+        if let Some(key) = &self.api_key {
+            if !key.trim().is_empty() {
+                req = req.bearer_auth(key.trim());
+            }
+        }
+        let resp = req
+            .send()
+            .await
+            .map_err(|e| AdapterError::Http(format!("Models request failed: {e}")))?;
+        if !resp.status().is_success() {
+            return Err(AdapterError::Http(format!("HTTP {}", resp.status())));
+        }
+        let parsed: ModelsResponse = resp
+            .json()
+            .await
+            .map_err(|e| AdapterError::Http(format!("Invalid models JSON: {e}")))?;
+        Ok(parsed.data.into_iter().map(|m| m.id).collect())
+    }
+}
+
+#[derive(Deserialize)]
+struct ModelsResponse {
+    data: Vec<ModelEntry>,
+}
+
+#[derive(Deserialize)]
+struct ModelEntry {
+    id: String,
 }
 
 #[derive(Serialize)]
@@ -63,9 +96,14 @@ impl LlmProvider for OpenAiHttpProvider {
 
         let mut req = self.client.post(&url).json(&req_body);
         if let Some(key) = &self.api_key {
-            if !key.is_empty() {
-                req = req.bearer_auth(key);
+            if !key.trim().is_empty() {
+                req = req.bearer_auth(key.trim());
             }
+        }
+        if self.endpoint.contains("openrouter.ai") {
+            req = req
+                .header("HTTP-Referer", "https://vesper.local")
+                .header("X-Title", "VESPER Desktop");
         }
 
         let resp = req

@@ -4,9 +4,9 @@ mod commands;
 
 use commands::AppState;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use tauri::{Emitter, Manager};
-use vesper_adapters::{LlmProvider, OpenAiHttpProvider};
+use vesper_adapters::{DynamicLlmProvider, LlmProvider, ProviderSettings};
 use vesper_orchestrator::OrchestratorEngine;
 use vesper_state_machine::{AgentBlueprint, SqliteStore};
 
@@ -83,11 +83,30 @@ fn seed_blueprints_if_empty(
     Ok(())
 }
 
-fn build_llm_provider() -> Arc<dyn LlmProvider> {
-    let endpoint = std::env::var("VESPER_LLM_ENDPOINT")
-        .unwrap_or_else(|_| "http://localhost:11434/v1".to_string());
-    let api_key = std::env::var("VESPER_LLM_API_KEY").ok();
-    Arc::new(OpenAiHttpProvider::new(endpoint, api_key))
+fn load_or_init_provider_settings(store: &SqliteStore) -> ProviderSettings {
+    if let Ok(Some(json)) = store.load_document("provider_settings") {
+        if let Ok(parsed) = serde_json::from_str::<ProviderSettings>(&json) {
+            return parsed;
+        }
+    }
+
+    let mut settings = ProviderSettings::default_presets();
+    if let Ok(endpoint) = std::env::var("VESPER_LLM_ENDPOINT") {
+        if !endpoint.trim().is_empty() {
+            if let Some(ollama) = settings.providers.iter_mut().find(|p| p.id == "ollama") {
+                ollama.endpoint = endpoint;
+            }
+        }
+    }
+    if let Ok(api_key) = std::env::var("VESPER_LLM_API_KEY") {
+        if !api_key.trim().is_empty() {
+            if let Some(openai) = settings.providers.iter_mut().find(|p| p.id == "openai") {
+                openai.api_key = api_key;
+                openai.enabled = true;
+            }
+        }
+    }
+    settings
 }
 
 fn main() {
@@ -120,14 +139,21 @@ fn main() {
             let blueprints = AgentBlueprint::load_from_dir(&blueprints_dir)
                 .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
             let store = Arc::new(SqliteStore::open(&db_path)?);
-            let llm = build_llm_provider();
+            let initial_settings = load_or_init_provider_settings(&store);
+            let provider_settings = Arc::new(RwLock::new(initial_settings));
+            let llm: Arc<dyn LlmProvider> =
+                Arc::new(DynamicLlmProvider::new(provider_settings.clone()));
+
             let engine = Arc::new(
-                OrchestratorEngine::new(store, blueprints, llm, working_dir)
+                OrchestratorEngine::new(store.clone(), blueprints, llm, working_dir.clone())
                     .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?,
             );
 
             app.manage(AppState {
                 engine: engine.clone(),
+                store,
+                provider_settings,
+                default_home_dir: working_dir,
             });
 
             let handle = app.app_handle().clone();
@@ -147,6 +173,17 @@ fn main() {
             commands::list_workflows,
             commands::get_workflow_events,
             commands::list_blueprints,
+            commands::load_workspace_state,
+            commands::save_workspace_state,
+            commands::load_provider_settings,
+            commands::save_provider_settings,
+            commands::detect_local_tools,
+            commands::get_default_home_dir,
+            commands::list_subdirectories,
+            commands::get_project_git_info,
+            commands::git_undo_changes,
+            commands::send_agent_card_message,
+            commands::run_terminal_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running VESPER");

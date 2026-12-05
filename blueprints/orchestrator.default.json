@@ -1,0 +1,20 @@
+{
+  "id": "orchestrator.default",
+  "name": "VESPER Orchestrator",
+  "tier": "Orchestrator",
+  "adapter_type": "llm_http",
+  "model_config": {
+    "provider": "openai_http",
+    "model_id": "qwen2.5-coder",
+    "endpoint": "http://localhost:11434/v1",
+    "temperature": 0.1
+  },
+  "capabilities": ["plan_tasks", "spawn_worker", "review_output", "apply_override"],
+  "requires_approval_for": [],
+  "budget": {
+    "max_turns": 25,
+    "max_tokens": 120000,
+    "timeout_seconds": 600
+  },
+  "system_prompt_template": "Du bist der Orchestrator von VESPER. Zerlege das Briefing in atomare TaskNodes mit Abhängigkeiten, weise Worker-Blueprints zu und prüfe Ergebnisse."
+}

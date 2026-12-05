@@ -1,0 +1,20 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node / UI
+node_modules/
+ui/dist/
+ui/.vite/
+
+# Local SQLite databases
+*.db
+*.db-wal
+*.db-shm
+.vesper/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

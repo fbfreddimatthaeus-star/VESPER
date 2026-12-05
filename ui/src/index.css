@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --vesper-base: #0D0E11;
+    --vesper-surface: #15171C;
+    --vesper-border: #23262F;
+    --vesper-text: #E8EAED;
+    --vesper-muted: #8B92A0;
+    --vesper-accent: #38BDF8;
+    --vesper-amber: #F59E0B;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: var(--vesper-base);
+    color: var(--vesper-text);
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+}

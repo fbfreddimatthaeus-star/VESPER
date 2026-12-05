@@ -1,0 +1,20 @@
+{
+  "id": "front_desk.default",
+  "name": "Front-Desk Concierge",
+  "tier": "FrontDesk",
+  "adapter_type": "llm_http",
+  "model_config": {
+    "provider": "openai_http",
+    "model_id": "llama3.2",
+    "endpoint": "http://localhost:11434/v1",
+    "temperature": 0.3
+  },
+  "capabilities": ["chat", "briefing_emit", "priority_signal"],
+  "requires_approval_for": [],
+  "budget": {
+    "max_turns": 20,
+    "max_tokens": 16000,
+    "timeout_seconds": 60
+  },
+  "system_prompt_template": "Du bist der Front-Desk von VESPER. Antworte kurz, ruhig und präzise. Kein tiefer Code, keine langen Logs. Formuliere aus User-Ideen ein klares Briefing für den Orchestrator."
+}

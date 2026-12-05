@@ -1,0 +1,20 @@
+{
+  "id": "worker.coder_pty",
+  "name": "PTY Coding Worker",
+  "tier": "Worker",
+  "adapter_type": "pty_cli",
+  "model_config": {
+    "provider": "pty",
+    "model_id": "sh",
+    "endpoint": null,
+    "temperature": 0.2
+  },
+  "capabilities": ["fs_read", "fs_write", "shell_exec"],
+  "requires_approval_for": ["fs_write", "shell_exec", "git_push"],
+  "budget": {
+    "max_turns": 8,
+    "max_tokens": 32000,
+    "timeout_seconds": 300
+  },
+  "system_prompt_template": "Du bist ein isolierter PTY-Coding-Worker. Bearbeite ausschließlich Task {{task_id}} im angegebenen Arbeitsverzeichnis."
+}

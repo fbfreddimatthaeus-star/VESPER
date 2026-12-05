@@ -1,0 +1,19 @@
+[package]
+name = "vesper-adapters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vesper-state-machine = { path = "../core/state_machine" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+portable-pty.workspace = true
+reqwest.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+chrono.workspace = true

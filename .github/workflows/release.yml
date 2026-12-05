@@ -12,6 +12,7 @@ permissions:
 jobs:
   release-windows:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
           npm --prefix ui install
 
       - name: Run Rust workspace tests
-        run: cargo test --workspace
+        run: cargo test --workspace -- --nocapture
 
       - name: Build NSIS Setup.exe and publish GitHub Release
         uses: tauri-apps/tauri-action@v1

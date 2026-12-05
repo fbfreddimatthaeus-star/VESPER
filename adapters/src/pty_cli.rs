@@ -25,7 +25,7 @@ impl WorkerAdapter for PtyCliAdapter {
             });
         }
 
-        let command_str = format!("echo \"[VESPER PTY] Task {}: {}\"", ctx.task.id, ctx.task.title);
+        let msg = format!("[VESPER PTY] Task {}: {}", ctx.task.id, ctx.task.title);
         let working_dir = ctx.working_dir.clone();
         let worker_id = ctx.worker_id.clone();
         let task_title = ctx.task.title.clone();
@@ -43,13 +43,14 @@ impl WorkerAdapter for PtyCliAdapter {
 
             #[cfg(target_os = "windows")]
             let mut cmd = {
-                let mut c = CommandBuilder::new("cmd");
-                c.args(["/C", &command_str]);
+                let mut c = CommandBuilder::new("cmd.exe");
+                c.args(["/C", "echo", &msg]);
                 c
             };
 
             #[cfg(not(target_os = "windows"))]
             let mut cmd = {
+                let command_str = format!("echo \"{}\"", msg);
                 let mut c = CommandBuilder::new("sh");
                 c.args(["-c", &command_str]);
                 c
@@ -68,21 +69,32 @@ impl WorkerAdapter for PtyCliAdapter {
                 .try_clone_reader()
                 .map_err(|e| AdapterError::Pty(e.to_string()))?;
 
-            let mut buf = [0u8; 1024];
-            let mut full_output = String::new();
-            loop {
-                match reader.read(&mut buf) {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
-                        let _ = output_tx.send(chunk.clone());
-                        full_output.push_str(&chunk);
+            let reader_handle = std::thread::spawn(move || {
+                let mut buf = [0u8; 1024];
+                let mut full_output = String::new();
+                loop {
+                    match reader.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => {
+                            let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
+                            let _ = output_tx.send(chunk.clone());
+                            full_output.push_str(&chunk);
+                        }
+                        Err(_) => break,
                     }
-                    Err(_) => break,
                 }
-            }
+                full_output
+            });
 
             let status = child.wait().map_err(|e| AdapterError::Pty(e.to_string()))?;
+            // Dropping master closes Windows ConPTY (ClosePseudoConsole), flushing remaining
+            // output and closing the stdout pipe so the reader thread reaches EOF.
+            drop(pair.master);
+
+            let full_output = reader_handle
+                .join()
+                .map_err(|_| AdapterError::Pty("PTY reader thread panicked".to_string()))?;
+
             if !status.success() {
                 return Err(AdapterError::Pty(format!(
                     "PTY process exited with status {:?}",

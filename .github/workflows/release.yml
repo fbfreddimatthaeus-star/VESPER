@@ -1,0 +1,54 @@
+name: Release Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install root & UI dependencies
+        run: |
+          npm install
+          npm --prefix ui install
+
+      - name: Run Rust workspace tests
+        run: cargo test --workspace
+
+      - name: Build NSIS Setup.exe and publish GitHub Release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "VESPER v__VERSION__"
+          releaseBody: |
+            ## VESPER v__VERSION__ (Windows)
+
+            Lade die Windows-Setup-`.exe` unten unter **Assets** herunter und starte den Installer.
+
+            **Hinweis zur LLM-Konfiguration:**
+            Standardmäßig verbindet sich VESPER mit einem lokalen OpenAI-kompatiblen Endpoint unter `http://localhost:11434/v1` (z. B. Ollama). Über die Umgebungsvariablen `VESPER_LLM_ENDPOINT` und `VESPER_LLM_API_KEY` kann ein beliebiger anderer Endpoint konfiguriert werden.
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: false
